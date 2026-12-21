@@ -2,7 +2,7 @@
 
 日本語形態素解析器 [Sudachi](https://github.com/WorksApplications/sudachi.rs) の、**非公式**な C# 移植です。
 ネイティブライブラリに依存しないため、Unity・Blazor WebAssembly・Native AOT でも動かせることを目指しています。
-現時点でテストしているのは .NET 8 だけです。Unity・Blazor WebAssembly での動作は未確認です。
+現時点でテストしているのは .NET 8 です（グローバリゼーション無効の設定を含む）。WebAssembly でも動くことを Node.js 上で確かめました。Unity での動作は未確認です。
 
 > An unofficial, pure C# port of the Sudachi Japanese morphological analyzer. Not affiliated with Works Applications.
 
