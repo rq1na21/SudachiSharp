@@ -51,7 +51,9 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then VERSION="-p:Version=${GITHUB_REF_NAME#v}"; fi
           dotnet pack src/SudachiSharp -c Release -o out ${VERSION:-}
 
+      # 公開ジョブに渡すためのもの。タグのときだけ保存する（main では作れることの確認だけ）
       - uses: actions/upload-artifact@v7
+        if: startsWith(github.ref, 'refs/tags/v')
         with:
           name: nupkg
           path: out/
