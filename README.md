@@ -4,11 +4,36 @@
 ネイティブライブラリに依存しないため、Unity・Blazor WebAssembly・Native AOT でも動かせることを目指しています。
 現時点でテストしているのは .NET 8 です（グローバリゼーション無効の設定を含む）。WebAssembly でも動くことを Node.js 上で確かめています（CI でも実行）。Unity での動作は未確認です。
 
-> An unofficial, pure C# port of the Sudachi Japanese morphological analyzer. Not affiliated with Works Applications.
+## English
+
+An unofficial, pure C# port of the [Sudachi](https://github.com/WorksApplications/sudachi.rs) Japanese morphological analyzer.
+Not affiliated with or endorsed by Works Applications.
+
+- No native dependencies: targets `netstandard2.1` and `net8.0`. Tested on .NET 8 (including `InvariantGlobalization`) and on WebAssembly (Node.js, in CI). Unity is not tested yet.
+- Output matches sudachipy 0.7 in all split modes (A / B / C), checked against its results in tests.
+- Supports user dictionaries. Configuration files (`sudachi.json`) are not supported; the default settings of Sudachi are built in.
+
+```sh
+dotnet add package SudachiSharp
+```
+
+The dictionary is not bundled. Download a **V1 format** dictionary (small, core or full) from [SudachiDict](https://github.com/WorksApplications/SudachiDict); V0 dictionaries cannot be read.
+
+```csharp
+using SudachiSharp;
+
+var dic = SudachiDictionary.Load("system_core.dic");          // thread-safe; load once and share
+foreach (var m in dic.Tokenize("選挙管理委員会に行った", SplitMode.C))
+    Console.WriteLine($"{m.Surface}\t{string.Join(",", m.PartOfSpeech)}\t{m.NormalizedForm}");
+
+var withUser = SudachiDictionary.Load("system_core.dic", "user.dic"); // later dictionaries take precedence
+```
+
+Licensed under the Apache License 2.0. See [NOTICE](NOTICE) for attribution.
 
 ## 状況
 
-開発初期（0.1.0-alpha）です。
+開発初期（0.x）です。0.x の間は、API が変わることがあります。
 
 - [x] V1形式の辞書の読み込み
 - [x] 形態素解析（分割モード A / B / C）
@@ -32,6 +57,10 @@ curl -fLO https://d2ej7fkh96fzlu.cloudfront.net/sudachidict/v1/sudachi-dictionar
 ```
 
 ## 使い方
+
+```sh
+dotnet add package SudachiSharp
+```
 
 ```csharp
 using SudachiSharp;
