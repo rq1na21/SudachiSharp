@@ -2,7 +2,7 @@
 
 日本語形態素解析器 [Sudachi](https://github.com/WorksApplications/sudachi.rs) の、**非公式**な C# 移植です。
 ネイティブライブラリに依存しないため、Unity・Blazor WebAssembly・Native AOT でも動かせることを目指しています。
-現時点でテストしているのは .NET 8 です（グローバリゼーション無効の設定を含む）。WebAssembly でも動くことを Node.js 上で確かめました。Unity での動作は未確認です。
+現時点でテストしているのは .NET 8 です（グローバリゼーション無効の設定を含む）。WebAssembly でも動くことを Node.js 上で確かめています（CI でも実行）。Unity での動作は未確認です。
 
 > An unofficial, pure C# port of the Sudachi Japanese morphological analyzer. Not affiliated with Works Applications.
 
@@ -75,6 +75,13 @@ SUDACHI_DICT=/path/to/system_core.dic dotnet test
 ```sh
 python tools/make_tokenize_fixture.py system_core.dic < corpus.txt > corpus.jsonl
 SUDACHI_DICT=system_core.dic SUDACHI_EXTRA_FIXTURE=corpus.jsonl dotnet test
+```
+
+WebAssembly 上での確認は Node.js で行います（ブラウザは不要）。`-p:Invariant=true` にすると、グローバリゼーション無効（ICU データを含まない）構成になります。
+
+```sh
+dotnet build tests/SudachiSharp.WasmTests -c Release
+node tests/SudachiSharp.WasmTests/run.mjs tests/SudachiSharp.WasmTests/bin/Release/net8.0/wwwroot/_framework/dotnet.js system_core.dic tests/SudachiSharp.Tests/data/tokenize.jsonl
 ```
 
 ## 速度

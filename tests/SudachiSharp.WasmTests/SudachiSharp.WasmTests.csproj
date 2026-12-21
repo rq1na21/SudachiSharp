@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <!--
+    WebAssembly 上で本家との一致を確かめる。ビルドして run.mjs を Node.js で実行する（README の「開発」を参照）。
+    -p:Invariant=true でグローバリゼーション無効（ICU データを含まない）構成になる。
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>false</IsPackable>
+    <InvariantGlobalization Condition="'$(Invariant)' == 'true'">true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/SudachiSharp/SudachiSharp.csproj" />
+  </ItemGroup>
+</Project>
