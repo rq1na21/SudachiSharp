@@ -1,5 +1,7 @@
 # SudachiSharp
 
+English documentation is at the [end of this page](#english).
+
 日本語形態素解析器 [Sudachi](https://github.com/WorksApplications/sudachi.rs) の、**非公式**な C# 移植です。
 ネイティブライブラリに依存しないため、Unity・Blazor WebAssembly・Native AOT でも動かせることを目指しています。
 現時点でテストしているのは .NET 8 で、グローバリゼーション無効の設定も含みます。WebAssembly でも動くことを Node.js 上で確かめていて、CI でも実行しています。Unity での動作は未確認です。
