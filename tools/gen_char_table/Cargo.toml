@@ -1,0 +1,9 @@
+[package]
+name = "gen_char_table"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# 本家 sudachi.rs と同じ版（Cargo.lock の unicode-normalization 0.1.25）に合わせる
+[dependencies]
+unicode-normalization = "=0.1.25"

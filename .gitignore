@@ -480,3 +480,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Rust のビルド結果（tools/gen_char_table）
+tools/**/target/

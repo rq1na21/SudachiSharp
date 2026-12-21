@@ -46,6 +46,13 @@ jobs:
         env:
           SUDACHI_DICT: ${{ github.workspace }}/dict/system_core.dic
 
+      # Blazor WebAssembly などで使われる設定。.NET の正規化が働かなくても結果が同じかを見る
+      - name: テスト（グローバリゼーション無効）
+        run: dotnet test -c Release --no-build
+        env:
+          SUDACHI_DICT: ${{ github.workspace }}/dict/system_core.dic
+          DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: 'true'
+
       - name: パッケージ作成
         run: |
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then VERSION="-p:Version=${GITHUB_REF_NAME#v}"; fi

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -64,17 +63,10 @@ internal sealed class DefaultInputTextPlugin : IInputTextPlugin
                 continue;
             }
 
-            // 2. 小文字化と NFKC
-            var flags = CharFlags(cp);
-            if (flags == 0) continue;
-            bool lower = (flags & Upper) != 0;
-            bool nfkc = (flags & NotNfkc) != 0 && !_ignoreNormalize.Contains(cp);
-            if (!lower && !nfkc) continue;
-            string s = char.ConvertFromUtf32(cp);
-            if (lower) s = ToLower(cp, s);
-            if (nfkc) s = s.Normalize(NormalizationForm.FormKC);
-            // 本家と同じく、結果の先頭の文字が元と同じなら置換しない
-            if (s.Length > 0 && char.ConvertToUtf32(s, 0) != cp) edits.Add(new Edit(offs[i], offs[i + 1], s));
+            // 2. 小文字化と NFKC（変換表で引く。rewrite.def で正規化しない文字は小文字化だけ）
+            if (!CharTable.TryGetValue(cp, out var t)) continue;
+            var s = _ignoreNormalize.Contains(cp) ? t.Ignored : t.Normal;
+            if (s != null) edits.Add(new Edit(offs[i], offs[i + 1], s));
         }
         input.Apply(edits);
     }
@@ -91,40 +83,26 @@ internal sealed class DefaultInputTextPlugin : IInputTextPlugin
         return false;
     }
 
-    // 文字ごとの「大文字か」「NFKC で変わるか」の判定結果（BMP の範囲だけ覚える）。
-    // 判定には文字列の生成が要るので、同じ文字を何度も判定しないようにする。
-    // 複数スレッドから同時に書いても、書く値は同じなので問題ない
-    private const byte Known = 1, Upper = 2, NotNfkc = 4;
-    private static readonly byte[] BmpFlags = new byte[0x10000];
+    /// <summary>
+    /// 文字ごとの小文字化と NFKC の結果。変わらない文字は入っていない（null は置換しない）。
+    /// 本家と同じ Rust の unicode-normalization と標準ライブラリから tools/gen_char_table で作った表で、
+    /// .NET の正規化（ICU）を使わないので、InvariantGlobalization の環境でも同じ結果になる。
+    /// </summary>
+    private static readonly Dictionary<int, (string? Normal, string? Ignored)> CharTable = LoadCharTable();
 
-    /// <summary>Upper / NotNfkc の組み合わせ。どちらでもなければ 0。</summary>
-    private static int CharFlags(int cp)
+    private static Dictionary<int, (string?, string?)> LoadCharTable()
     {
-        if (cp < 0x80) return cp >= 'A' && cp <= 'Z' ? Upper : 0;
-        if (cp < 0x10000 && BmpFlags[cp] is var f and not 0) return f & ~Known;
-        int r = (IsUppercase(cp) ? Upper : 0) | (IsNfkc(cp) ? 0 : NotNfkc);
-        if (cp < 0x10000) BmpFlags[cp] = (byte)(r | Known);
-        return r;
+        string? Parse(string col) => col == "-" ? null
+            : string.Concat(col.Split(',').Select(h => char.ConvertFromUtf32(Convert.ToInt32(h, 16))));
+        var table = new Dictionary<int, (string?, string?)>();
+        using var reader = new StreamReader(typeof(DefaultInputTextPlugin).Assembly.GetManifestResourceStream("SudachiSharp.chartable.txt")!);
+        for (string? line; (line = reader.ReadLine()) != null;)
+        {
+            var cols = line.Split(' ');
+            table[Convert.ToInt32(cols[0], 16)] = (Parse(cols[1]), Parse(cols[2]));
+        }
+        return table;
     }
-
-    private static bool IsNfkc(int cp)
-    {
-        if (cp < 0x80) return true;
-        return char.ConvertFromUtf32(cp).IsNormalized(NormalizationForm.FormKC);
-    }
-
-    /// <summary>Unicode の Uppercase 属性（Lu と Other_Uppercase）。Rust の char::is_uppercase に合わせる。</summary>
-    internal static bool IsUppercase(int cp)
-    {
-        if (cp < 0x80) return cp >= 'A' && cp <= 'Z';
-        if ((cp >= 0x2160 && cp <= 0x216f) || (cp >= 0x24b6 && cp <= 0x24cf)
-            || (cp >= 0x1f130 && cp <= 0x1f149) || (cp >= 0x1f150 && cp <= 0x1f169) || (cp >= 0x1f170 && cp <= 0x1f189))
-            return true;
-        return CharUnicodeInfo.GetUnicodeCategory(char.ConvertFromUtf32(cp), 0) == UnicodeCategory.UppercaseLetter;
-    }
-
-    // Rust の to_lowercase は完全な大小文字対応表を使う。単純対応表と違うのは U+0130 だけ
-    private static string ToLower(int cp, string s) => cp == 0x130 ? "i\u0307" : s.ToLowerInvariant();
 
     private static int[] CodePoints(string s)
     {

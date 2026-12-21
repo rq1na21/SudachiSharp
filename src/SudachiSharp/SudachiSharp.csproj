@@ -25,7 +25,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="SudachiSharp.Tests" />
-    <EmbeddedResource Include="Resources/*.def" LogicalName="SudachiSharp.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Resources/*.def;Resources/chartable.txt" LogicalName="SudachiSharp.%(Filename)%(Extension)" />
     <None Include="../../README.md" Pack="true" PackagePath="/" />
     <None Include="../../NOTICE" Pack="true" PackagePath="/" />
   </ItemGroup>
