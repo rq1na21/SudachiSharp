@@ -19,9 +19,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           # 10.x は .slnx を読むため、8.x はテストの実行環境
           dotnet-version: |
@@ -30,7 +30,7 @@ jobs:
 
       - name: 辞書のキャッシュ
         id: dict
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: dict
           key: sudachidict-v1-${{ env.SUDACHI_DICT_VERSION }}-core
@@ -51,7 +51,7 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then VERSION="-p:Version=${GITHUB_REF_NAME#v}"; fi
           dotnet pack src/SudachiSharp -c Release -o out ${VERSION:-}
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: nupkg
           path: out/
