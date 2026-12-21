@@ -76,11 +76,7 @@ SUDACHI_DICT=system_core.dic SUDACHI_EXTRA_FIXTURE=corpus.jsonl dotnet test
 ## 速度
 
 青空文庫『吾輩は猫である』全 2,316 行（約 37 万字）をモード C で解析すると、約 0.6 秒でした（.NET 8、1 スレッド）。
-同じ環境で本家 sudachipy 0.7 は約 0.87 秒でした。手元では次のように測れます。
-
-```sh
-dotnet run -c Release --project bench/SudachiSharp.Bench -- system_core.dic text.txt C 5
-```
+同じ環境で本家 sudachipy 0.7 は約 0.87 秒でした。
 
 ## リリース
 

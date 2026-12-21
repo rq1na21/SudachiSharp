@@ -1,7 +1,4 @@
 <Solution>
-  <Folder Name="/bench/">
-    <Project Path="bench/SudachiSharp.Bench/SudachiSharp.Bench.csproj" />
-  </Folder>
   <Folder Name="/src/">
     <Project Path="src/SudachiSharp/SudachiSharp.csproj" />
   </Folder>
