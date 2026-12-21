@@ -9,11 +9,15 @@
 
 開発初期（0.1.0-alpha）です。
 
-- [x] V1形式の辞書の読み込み（説明部、品詞表、連接コスト表、トライ、語の情報）
-- [ ] 形態素解析（ラティス構築、最小コスト経路探索）
-- [ ] 分割モード A / B / C
-- [ ] 入力テキストの正規化、未知語処理、プラグイン
+- [x] V1形式の辞書の読み込み
+- [x] 形態素解析（分割モード A / B / C）
+- [x] 本家の既定設定と同じ処理（入力の正規化、長音記号・読み仮名の処理、未知語、数字・カタカナの連結）
 - [ ] ユーザー辞書
+- [ ] 設定ファイル（sudachi.json）による変更
+- [ ] 速度の改善
+
+本家 sudachipy 0.7 の解析結果と、A / B / C の全モードで突き合わせて一致を確認しています
+（境界的な例文 33 文と、青空文庫『吾輩は猫である』全 2,316 行）。
 
 ## 辞書
 
@@ -24,21 +28,24 @@
 curl -fLO https://d2ej7fkh96fzlu.cloudfront.net/sudachidict/v1/sudachi-dictionary-latest-core.zip
 ```
 
-## 使い方（現時点）
+## 使い方
 
 ```csharp
-using System.Text;
-using SudachiSharp.Dictionary;
+using SudachiSharp;
 
-var dic = BinaryDictionary.LoadSystem("system_core.dic");
-var hits = new List<LexiconEntry>();
-dic.Lexicon.Lookup(Encoding.UTF8.GetBytes("東京都庁"), 0, hits);
-foreach (var hit in hits)
+var dic = SudachiDictionary.Load("system_core.dic"); // 読み込みは重いので1回だけ。複数スレッドで共有できる
+foreach (var m in dic.Tokenize("選挙管理委員会に行った", SplitMode.C))
 {
-    var info = dic.Lexicon.GetWordInfo(hit.WordId.EntryId);
-    Console.WriteLine($"{info.Headword}\t{string.Join(",", dic.Grammar.PosList[info.PosId])}\t{info.ReadingForm}");
+    Console.WriteLine($"{m.Surface}\t{string.Join(",", m.PartOfSpeech)}\t{m.NormalizedForm}\t{m.ReadingForm}");
 }
+// 選挙管理委員会	名詞,固有名詞,一般,*,*,*	選挙管理委員会	センキョカンリイインカイ
+// に	助詞,格助詞,*,*,*,*	に	ニ
+// 行っ	動詞,非自立可能,*,*,五段-カ行,連用形-促音便	行く	イッ
+// た	助動詞,*,*,*,助動詞-タ,終止形-一般	た	タ
 ```
+
+`SplitMode.A` にすると「選挙 / 管理 / 委員 / 会」のように短く分けます。
+`Begin` / `End` は元の文字列での位置（UTF-16）です。
 
 ## 開発
 
@@ -47,8 +54,15 @@ SUDACHI_DICT=/path/to/system_core.dic dotnet test
 ```
 
 `SUDACHI_DICT` が無いと、辞書を使うテストは省略されます。
-正解データ（`tests/SudachiSharp.Tests/data/`）は `tools/make_fixture.py` で本家 sudachipy から作っています。
+正解データ（`tests/SudachiSharp.Tests/data/`）は `tools/` のスクリプトで本家 sudachipy から作っています。
+手元の大きなテキストで比べたいときは、次のようにします。
+
+```sh
+python tools/make_tokenize_fixture.py system_core.dic < corpus.txt > corpus.jsonl
+SUDACHI_DICT=system_core.dic SUDACHI_EXTRA_FIXTURE=corpus.jsonl dotnet test
+```
 
 ## ライセンス
 
 Apache License 2.0。詳しくは [LICENSE](LICENSE) と [NOTICE](NOTICE) を見てください。
+`src/SudachiSharp/Resources/` の定義ファイル（char.def / unk.def / rewrite.def）は sudachi.rs のものです。

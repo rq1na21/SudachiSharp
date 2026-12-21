@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.InteropServices;
 
 namespace SudachiSharp.Dictionary;
@@ -42,6 +43,19 @@ public sealed class Grammar
     }
 
     public bool HasConnectionMatrix => NumLeft > 0;
+
+    /// <summary>品詞（6階層）の ID を返す。<paramref name="parts"/> の <paramref name="start"/> から6つを使う。</summary>
+    public int PosId(IReadOnlyList<string> parts, int start = 0)
+    {
+        for (int i = 0; i < PosList.Count; i++)
+        {
+            int j = 0;
+            while (j < PosDepth && PosList[i][j] == parts[start + j]) j++;
+            if (j == PosDepth) return i;
+        }
+        var pos = string.Join(",", Enumerable.Range(start, PosDepth).Select(k => parts[k]));
+        throw new InvalidDictionaryException($"辞書に品詞 {pos} がありません");
+    }
 
     /// <summary>左の語の右連接ID と 右の語の左連接ID から連接コストを引く。</summary>
     public short ConnectionCost(int left, int right) =>
