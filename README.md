@@ -22,6 +22,10 @@
 
 辞書は同梱していません。[SudachiDict](https://github.com/WorksApplications/SudachiDict) の **V1形式** を使ってください。
 旧形式（V0）の辞書は読めません。
+small・core・full のどれでも、本家と解析結果が一致することを確かめています。
+
+辞書はファイル全体をメモリに読み込むので、メモリ使用量はおおよそ辞書のファイルサイズ＋数十 MB です
+（20261015 版で small 約 110 MB、core 約 190 MB、full 約 320 MB）。
 
 ```sh
 curl -fLO https://d2ej7fkh96fzlu.cloudfront.net/sudachidict/v1/sudachi-dictionary-latest-core.zip
