@@ -4,10 +4,10 @@ using System.Collections.Generic;
 namespace SudachiSharp.Dictionary;
 
 /// <summary>辞書内のブロック（名前・開始位置・長さ）。</summary>
-public readonly record struct BlockInfo(string Name, long Start, long Size);
+internal readonly record struct BlockInfo(string Name, long Start, long Size);
 
 /// <summary>V1辞書の先頭にある説明部。辞書の種類と各ブロックの位置を持つ。</summary>
-public sealed class Description
+internal sealed class Description
 {
     private static readonly byte[] Magic = "SudachiBinaryDic"u8.ToArray();
 

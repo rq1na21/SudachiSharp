@@ -4,7 +4,7 @@ using System.IO;
 namespace SudachiSharp.Dictionary;
 
 /// <summary>V1形式の辞書ファイル1つ（システム辞書またはユーザー辞書）。</summary>
-public sealed class BinaryDictionary
+internal sealed class BinaryDictionary
 {
     public Description Description { get; }
     public Grammar Grammar { get; }

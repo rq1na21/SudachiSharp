@@ -76,11 +76,11 @@ public sealed class SudachiDictionary
     [ThreadStatic] private static List<LexiconEntry>? t_entries;
     [ThreadStatic] private static List<Node>? t_oovNodes;
 
-    public BinaryDictionary Binary => _dic;
+    internal BinaryDictionary Binary => _dic;
     /// <summary>品詞表と連接コスト表。品詞表にはユーザー辞書独自の品詞も含む。</summary>
-    public Grammar Grammar => _dic.Grammar;
+    internal Grammar Grammar => _dic.Grammar;
     /// <summary>システム辞書の語彙。</summary>
-    public Lexicon Lexicon => _dic.Lexicon;
+    internal Lexicon Lexicon => _dic.Lexicon;
 
     private SudachiDictionary(BinaryDictionary dic, IReadOnlyList<ReadOnlyMemory<byte>> userDicts)
     {

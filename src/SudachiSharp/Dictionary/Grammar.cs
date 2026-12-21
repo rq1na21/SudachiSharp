@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 namespace SudachiSharp.Dictionary;
 
 /// <summary>品詞表と連接コスト表。</summary>
-public sealed class Grammar
+internal sealed class Grammar
 {
     /// <summary>品詞は6階層（例: 名詞,固有名詞,一般,*,*,*）。</summary>
     public const int PosDepth = 6;

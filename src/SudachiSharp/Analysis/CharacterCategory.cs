@@ -8,7 +8,7 @@ namespace SudachiSharp.Analysis;
 
 /// <summary>文字種。char.def で定義する。</summary>
 [Flags]
-public enum CategoryType : uint
+internal enum CategoryType : uint
 {
     None = 0,
     DEFAULT = 1 << 0,

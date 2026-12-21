@@ -5,13 +5,13 @@ using System.Runtime.InteropServices;
 namespace SudachiSharp.Dictionary;
 
 /// <summary>前方一致検索の結果。<see cref="End"/> は入力UTF-8バイト列での終了位置。</summary>
-public readonly record struct LexiconEntry(WordId WordId, int End);
+internal readonly record struct LexiconEntry(WordId WordId, int End);
 
 /// <summary>語の解析用パラメータ（左連接ID・右連接ID・コスト）。</summary>
-public readonly record struct WordParam(short LeftId, short RightId, short Cost);
+internal readonly record struct WordParam(short LeftId, short RightId, short Cost);
 
 /// <summary>見出し語のトライ、語IDの表、語の情報、文字列領域をまとめたもの。</summary>
-public sealed class Lexicon
+internal sealed class Lexicon
 {
     private const int EntriesInitialOffset = 32;
     private const int AlignmentBits = 3; // 語の情報は8バイト境界に並び、entryId = byteOffset >> 3

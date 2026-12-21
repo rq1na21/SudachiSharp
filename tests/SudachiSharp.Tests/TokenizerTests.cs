@@ -31,15 +31,15 @@ public class TokenizerTests
     public void RejectsWrongDictionaryKind()
     {
         if (Environment.GetEnvironmentVariable("SUDACHI_DICT") is not { Length: > 0 } system) return;
-        Assert.Throws<SudachiSharp.Dictionary.InvalidDictionaryException>(() => SudachiDictionary.Load(TestDictionary.DataPath("user1.dic")));
-        Assert.Throws<SudachiSharp.Dictionary.InvalidDictionaryException>(() => SudachiDictionary.Load(system, system));
+        Assert.Throws<InvalidDictionaryException>(() => SudachiDictionary.Load(TestDictionary.DataPath("user1.dic")));
+        Assert.Throws<InvalidDictionaryException>(() => SudachiDictionary.Load(system, system));
 
         // 別のシステム辞書向けに作ったユーザー辞書（記録された署名の1文字を変えたもの）は読み込まない
         var user = File.ReadAllBytes(TestDictionary.DataPath("user1.dic"));
         int at = System.Text.Encoding.ASCII.GetString(user).IndexOf("20261015", StringComparison.Ordinal);
         Assert.True(at > 0);
         user[at] = (byte)'3';
-        var e = Assert.Throws<SudachiSharp.Dictionary.InvalidDictionaryException>(
+        var e = Assert.Throws<InvalidDictionaryException>(
             () => SudachiDictionary.Load(File.ReadAllBytes(system), user));
         Assert.Contains("作り直して", e.Message);
     }
