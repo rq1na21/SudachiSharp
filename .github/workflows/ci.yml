@@ -58,10 +58,10 @@ jobs:
         run: |
           for invariant in false true; do
             rm -rf tests/SudachiSharp.WasmTests/bin tests/SudachiSharp.WasmTests/obj
-            dotnet build tests/SudachiSharp.WasmTests -c Release -p:Invariant=$invariant
+            # 実際の配布に近いように publish（トリミングあり）した出力で動かす
+            dotnet publish tests/SudachiSharp.WasmTests -c Release -p:Invariant=$invariant -o wasm-$invariant
             echo "グローバリゼーション無効: $invariant"
-            node tests/SudachiSharp.WasmTests/run.mjs \
-              tests/SudachiSharp.WasmTests/bin/Release/net8.0/wwwroot/_framework/dotnet.js \
+            node tests/SudachiSharp.WasmTests/run.mjs wasm-$invariant/wwwroot/_framework/dotnet.js \
               dict/system_core.dic tests/SudachiSharp.Tests/data/tokenize.jsonl
           done
 

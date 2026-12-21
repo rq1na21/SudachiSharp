@@ -80,8 +80,8 @@ SUDACHI_DICT=system_core.dic SUDACHI_EXTRA_FIXTURE=corpus.jsonl dotnet test
 WebAssembly 上での確認は Node.js で行います（ブラウザは不要）。`-p:Invariant=true` にすると、グローバリゼーション無効（ICU データを含まない）構成になります。
 
 ```sh
-dotnet build tests/SudachiSharp.WasmTests -c Release
-node tests/SudachiSharp.WasmTests/run.mjs tests/SudachiSharp.WasmTests/bin/Release/net8.0/wwwroot/_framework/dotnet.js system_core.dic tests/SudachiSharp.Tests/data/tokenize.jsonl
+dotnet publish tests/SudachiSharp.WasmTests -c Release -o wasm
+node tests/SudachiSharp.WasmTests/run.mjs wasm/wwwroot/_framework/dotnet.js system_core.dic tests/SudachiSharp.Tests/data/tokenize.jsonl
 ```
 
 ## 速度

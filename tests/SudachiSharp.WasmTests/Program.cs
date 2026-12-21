@@ -4,6 +4,7 @@ using SudachiSharp;
 
 Console.WriteLine($"WebAssembly 上で起動（{System.Runtime.InteropServices.RuntimeInformation.OSArchitecture}）");
 
+[System.Runtime.Versioning.SupportedOSPlatform("browser")]
 public partial class WasmTests
 {
     /// <summary>正解データ（tests/SudachiSharp.Tests/data/tokenize.jsonl の形式）と比べ、不一致の内容を返す。一致すれば空。</summary>
