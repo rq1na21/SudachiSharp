@@ -1,4 +1,4 @@
-# テスト（本家との一致確認を含む）とパッケージ作成。v で始まるタグを push すると NuGet に公開する。
+# テスト（本家との一致確認を含む）とパッケージ作成。v で始まるタグを push すると NuGet に公開する（Trusted Publishing）。
 name: CI
 
 on:
@@ -56,8 +56,29 @@ jobs:
           name: nupkg
           path: out/
 
+  # Trusted Publishing: GitHub の OIDC トークンを nuget.org で1時間だけ有効なキーに交換して公開する。
+  # 長期の API キーは置かない。nuget.org 側のポリシー（リポジトリ rq1na21/SudachiSharp、ワークフロー ci.yml）が必要。
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write  # OIDC トークンの発行に必要。このジョブだけに与える
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: nupkg
+          path: out
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: NuGet にログイン（OIDC → 一時キー）
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}  # nuget.org のユーザー名（メールアドレスではない）
+
       - name: NuGet に公開
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: dotnet nuget push "out/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
-        env:
-          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: dotnet nuget push "out/*.nupkg" --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json

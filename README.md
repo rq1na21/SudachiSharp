@@ -66,7 +66,10 @@ SUDACHI_DICT=system_core.dic SUDACHI_EXTRA_FIXTURE=corpus.jsonl dotnet test
 ## リリース
 
 `v` で始まるタグ（例: `v0.1.0-alpha.1`）を push すると、CI がテストを通したうえで NuGet に公開します。
-リポジトリの Secrets に `NUGET_API_KEY` が必要です。
+公開には nuget.org の [Trusted Publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing) を使い、長期の API キーは置きません。
+
+- nuget.org のポリシー: リポジトリ所有者 `rq1na21`、リポジトリ `SudachiSharp`、ワークフロー `ci.yml`、環境は空
+- リポジトリの Secrets: `NUGET_USER`（nuget.org のユーザー名）
 
 ## ライセンス
 
