@@ -2,7 +2,7 @@
 
 日本語形態素解析器 [Sudachi](https://github.com/WorksApplications/sudachi.rs) の、**非公式**な C# 移植です。
 ネイティブライブラリに依存しないため、Unity・Blazor WebAssembly・Native AOT でも動かせることを目指しています。
-（現時点でテストしているのは .NET 8 だけです。Unity・Blazor WebAssembly での動作は未確認です）
+現時点でテストしているのは .NET 8 だけです。Unity・Blazor WebAssembly での動作は未確認です。
 
 > An unofficial, pure C# port of the Sudachi Japanese morphological analyzer. Not affiliated with Works Applications.
 
@@ -17,8 +17,7 @@
 - [ ] 設定ファイル（sudachi.json）による変更
 - [ ] 速度の改善
 
-本家 sudachipy 0.7 の解析結果と、A / B / C の全モードで突き合わせて一致を確認しています
-（境界的な例文 33 文と、青空文庫『吾輩は猫である』全 2,316 行）。
+境界的な例文 33 文と青空文庫『吾輩は猫である』全 2,316 行を A / B / C の全モードで解析し、本家 sudachipy 0.7 の解析結果と一致することを確認しています。
 
 ## 辞書
 
@@ -54,10 +53,9 @@ foreach (var m in dic.Tokenize("選挙管理委員会に行った", SplitMode.C)
 SUDACHI_DICT=/path/to/system_core.dic dotnet test
 ```
 
-正解データは辞書の 20261015 版で作っています（CI もこの版で実行）。
-`SUDACHI_DICT` が無いと、辞書を使うテストは手元では省略されます（CI では失敗にします）。
-正解データ（`tests/SudachiSharp.Tests/data/`）は `tools/` のスクリプトで本家 sudachipy から作っています。
-手元の大きなテキストで比べたいときは、次のようにします。
+`SUDACHI_DICT` が無いとき、辞書を使うテストは手元では省略し、CI では失敗にします。
+正解データ（`tests/SudachiSharp.Tests/data/`）は、辞書のバージョン 20261015 を使い、`tools/` のスクリプトで本家 sudachipy から作っています。CI でもこのバージョンの辞書を使います。
+手元の大きなテキストでも本家と比べたいときは、次のようにします。
 
 ```sh
 python tools/make_tokenize_fixture.py system_core.dic < corpus.txt > corpus.jsonl
@@ -74,5 +72,5 @@ SUDACHI_DICT=system_core.dic SUDACHI_EXTRA_FIXTURE=corpus.jsonl dotnet test
 
 ## ライセンス
 
-Apache License 2.0。詳しくは [LICENSE](LICENSE) と [NOTICE](NOTICE) を見てください。
+Apache License 2.0 です。詳しくは [LICENSE](LICENSE) と [NOTICE](NOTICE) を見てください。
 `src/SudachiSharp/Resources/` の定義ファイル（char.def / unk.def / rewrite.def）は sudachi.rs のものです。
