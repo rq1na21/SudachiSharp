@@ -113,7 +113,7 @@ public sealed class Lexicon
         var bu = bLen < 0 ? c : ReadRefs(b, ref pos, bLen);
         var a = aLen < 0 ? bu : ReadRefs(b, ref pos, aLen);
         var ws = wsLen < 0 ? a : ReadRefs(b, ref pos, wsLen);
-        var syn = new int[synLen];
+        var syn = synLen > 0 ? new int[synLen] : Array.Empty<int>();
         for (int i = 0; i < syn.Length; i++, pos += 4) syn[i] = (int)Bytes.U32(b, pos);
         string userData = userDataFlag == 1 ? Bytes.Utf16StringWithLength(b, ref pos) : string.Empty;
 

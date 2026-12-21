@@ -15,7 +15,6 @@
 - [x] 本家の既定設定と同じ処理（入力の正規化、長音記号・読み仮名の処理、未知語、数字・カタカナの連結）
 - [x] ユーザー辞書
 - [ ] 設定ファイル（sudachi.json）による変更
-- [ ] 速度の改善
 
 境界的な例文 33 文と青空文庫『吾輩は猫である』全 2,316 行を A / B / C の全モードで解析し、本家 sudachipy 0.7 の解析結果と一致することを確認しています。
 
@@ -72,6 +71,15 @@ SUDACHI_DICT=/path/to/system_core.dic dotnet test
 ```sh
 python tools/make_tokenize_fixture.py system_core.dic < corpus.txt > corpus.jsonl
 SUDACHI_DICT=system_core.dic SUDACHI_EXTRA_FIXTURE=corpus.jsonl dotnet test
+```
+
+## 速度
+
+青空文庫『吾輩は猫である』全 2,316 行（約 37 万字）をモード C で解析すると、約 0.6 秒でした（.NET 8、1 スレッド）。
+同じ環境で本家 sudachipy 0.7 は約 0.87 秒でした。手元では次のように測れます。
+
+```sh
+dotnet run -c Release --project bench/SudachiSharp.Bench -- system_core.dic text.txt C 5
 ```
 
 ## リリース

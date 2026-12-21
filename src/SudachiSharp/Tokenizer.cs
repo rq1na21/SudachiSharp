@@ -71,6 +71,11 @@ public sealed class SudachiDictionary
     public const int MaxUserDictionaries = 14;
     private const int UserDictCostPerMorpheme = -20;
 
+    // 解析の作業領域はスレッドごとに1つ持って使い回す（1回の解析の中でしか使わない）
+    [ThreadStatic] private static Lattice? t_lattice;
+    [ThreadStatic] private static List<LexiconEntry>? t_entries;
+    [ThreadStatic] private static List<Node>? t_oovNodes;
+
     public BinaryDictionary Binary => _dic;
     /// <summary>品詞表と連接コスト表。品詞表にはユーザー辞書独自の品詞も含む。</summary>
     public Grammar Grammar => _dic.Grammar;
@@ -165,7 +170,7 @@ public sealed class SudachiDictionary
         input.Build(_categories);
         if (input.CharCount == 0) return (new List<PathNode>(), input);
 
-        var lattice = new Lattice(Grammar);
+        var lattice = t_lattice ??= new Lattice();
         BuildLattice(input, lattice);
 
         var path = new List<PathNode>();
@@ -182,9 +187,9 @@ public sealed class SudachiDictionary
     {
         int n = input.CharCount;
         var bytes = input.Bytes;
-        lattice.Reset(n);
-        var entries = new List<LexiconEntry>();
-        var oovNodes = new List<Node>();
+        lattice.Reset(n, Grammar);
+        var entries = t_entries ??= new List<LexiconEntry>();
+        var oovNodes = t_oovNodes ??= new List<Node>();
         for (int c = 0; c < n; c++)
         {
             if (!lattice.HasPreviousNode(c)) continue;

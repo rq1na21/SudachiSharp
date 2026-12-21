@@ -65,8 +65,10 @@ internal sealed class DefaultInputTextPlugin : IInputTextPlugin
             }
 
             // 2. 小文字化と NFKC
-            bool lower = IsUppercase(cp);
-            bool nfkc = !_ignoreNormalize.Contains(cp) && !IsNfkc(cp);
+            var flags = CharFlags(cp);
+            if (flags == 0) continue;
+            bool lower = (flags & Upper) != 0;
+            bool nfkc = (flags & NotNfkc) != 0 && !_ignoreNormalize.Contains(cp);
             if (!lower && !nfkc) continue;
             string s = char.ConvertFromUtf32(cp);
             if (lower) s = ToLower(cp, s);
@@ -87,6 +89,22 @@ internal sealed class DefaultInputTextPlugin : IInputTextPlugin
         }
         with = null;
         return false;
+    }
+
+    // 文字ごとの「大文字か」「NFKC で変わるか」の判定結果（BMP の範囲だけ覚える）。
+    // 判定には文字列の生成が要るので、同じ文字を何度も判定しないようにする。
+    // 複数スレッドから同時に書いても、書く値は同じなので問題ない
+    private const byte Known = 1, Upper = 2, NotNfkc = 4;
+    private static readonly byte[] BmpFlags = new byte[0x10000];
+
+    /// <summary>Upper / NotNfkc の組み合わせ。どちらでもなければ 0。</summary>
+    private static int CharFlags(int cp)
+    {
+        if (cp < 0x80) return cp >= 'A' && cp <= 'Z' ? Upper : 0;
+        if (cp < 0x10000 && BmpFlags[cp] is var f and not 0) return f & ~Known;
+        int r = (IsUppercase(cp) ? Upper : 0) | (IsNfkc(cp) ? 0 : NotNfkc);
+        if (cp < 0x10000) BmpFlags[cp] = (byte)(r | Known);
+        return r;
     }
 
     private static bool IsNfkc(int cp)

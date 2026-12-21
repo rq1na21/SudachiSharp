@@ -51,6 +51,20 @@ public class TokenizerTests
     }
 
     [Fact]
+    public void ParallelMatchesSequential()
+    {
+        // 解析の作業領域はスレッドごとに使い回すので、同時に使っても結果が混ざらないことを見る
+        if (TestDictionary.Get() is not { } dic) return;
+        var lines = File.ReadAllLines(TestDictionary.DataPath("sentences.txt"));
+        var texts = Enumerable.Range(0, 50).SelectMany(_ => lines).ToArray();
+        string Run(string t) => string.Join("|", dic.Tokenize(t, SplitMode.A).Select(m => $"{m.Surface}/{m.PartOfSpeechId}/{m.NormalizedForm}"));
+        var expected = texts.Select(Run).ToArray();
+        var actual = new string[texts.Length];
+        Parallel.For(0, texts.Length, new ParallelOptions { MaxDegreeOfParallelism = 8 }, i => actual[i] = Run(texts[i]));
+        Assert.Equal(expected, actual);
+    }
+
+    [Fact]
     public void EmptyAndOffsets()
     {
         if (TestDictionary.Get() is not { } dic) return;

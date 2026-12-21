@@ -30,26 +30,32 @@ internal sealed class Lattice
         public ushort RightId;
     }
 
-    private readonly Grammar _grammar;
-    private List<VNode>[] _ends = Array.Empty<List<VNode>>();
-    private List<Node>[] _endsFull = Array.Empty<List<Node>>();
-    private List<(int End, int Index)>[] _prev = Array.Empty<List<(int, int)>>();
+    private Grammar _grammar = null!;
+    // 位置ごとのリストは呼び出しをまたいで使い回す（本家と同じ。毎回作るとメモリの確保が大きい）
+    private readonly List<List<VNode>> _ends = new();
+    private readonly List<List<Node>> _endsFull = new();
+    private readonly List<List<(int End, int Index)>> _prev = new();
     private (int End, int Index) _eos;
     private int _size;
 
-    public Lattice(Grammar grammar) => _grammar = grammar;
-
-    public void Reset(int length)
+    public void Reset(int length, Grammar grammar)
     {
+        _grammar = grammar;
         _size = length + 1;
-        _ends = new List<VNode>[_size];
-        _endsFull = new List<Node>[_size];
-        _prev = new List<(int, int)>[_size];
         for (int i = 0; i < _size; i++)
         {
-            _ends[i] = new List<VNode>();
-            _endsFull[i] = new List<Node>();
-            _prev[i] = new List<(int, int)>();
+            if (i < _ends.Count)
+            {
+                _ends[i].Clear();
+                _endsFull[i].Clear();
+                _prev[i].Clear();
+            }
+            else
+            {
+                _ends.Add(new List<VNode>());
+                _endsFull.Add(new List<Node>());
+                _prev.Add(new List<(int, int)>());
+            }
         }
         _ends[0].Add(new VNode { TotalCost = 0, RightId = 0 }); // BOS
     }
@@ -69,11 +75,13 @@ internal sealed class Lattice
         int min = int.MaxValue;
         (int, int) prev = (-1, -1);
         var ends = _ends[r.Begin];
+        // 右の語の左連接IDが同じ行を、左の語の右連接IDで引く
+        var row = _grammar.Matrix.Slice(r.LeftId * _grammar.NumLeft, _grammar.NumLeft);
         for (int i = 0; i < ends.Count; i++)
         {
             var l = ends[i];
             if (l.TotalCost == int.MaxValue) continue; // 文頭とつながっていない
-            int cost = l.TotalCost + _grammar.ConnectionCost(l.RightId, r.LeftId) + r.Cost;
+            int cost = l.TotalCost + row[l.RightId] + r.Cost;
             if (cost < min) { min = cost; prev = (r.Begin, i); }
         }
         return (prev, min);

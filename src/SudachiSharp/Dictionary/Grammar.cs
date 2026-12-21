@@ -61,6 +61,9 @@ public sealed class Grammar
         throw new InvalidDictionaryException($"辞書に品詞 {pos} がありません");
     }
 
+    /// <summary>連接コスト表（right * NumLeft + left の順）。速さが要る所で使う。</summary>
+    internal ReadOnlySpan<short> Matrix => MemoryMarshal.Cast<byte, short>(_matrix.Span);
+
     /// <summary>左の語の右連接ID と 右の語の左連接ID から連接コストを引く。</summary>
     public short ConnectionCost(int left, int right) =>
         MemoryMarshal.Cast<byte, short>(_matrix.Span)[right * NumLeft + left];

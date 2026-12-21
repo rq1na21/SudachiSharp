@@ -45,24 +45,30 @@ internal sealed class InputBuffer
 
     public byte[] Bytes => _mod;
 
+    private (int[] Cps, int[] Offsets)? _decoded; // 書き換えがあるまで使い回す
+
     /// <summary>現在のテキストのコードポイントと、各文字の開始バイト位置（末尾に全体の長さを足したもの）。</summary>
     public (int[] Cps, int[] Offsets) Decode()
     {
+        if (_decoded is { } d) return d;
         var b = _mod;
-        var cps = new List<int>(b.Length);
-        var offs = new List<int>(b.Length + 1);
-        for (int i = 0; i < b.Length;)
+        int n = 0;
+        foreach (var x in b) if ((x & 0xc0) != 0x80) n++; // 先頭バイトの数 = 文字数
+        var cps = new int[n];
+        var offs = new int[n + 1];
+        for (int i = 0, c = 0; i < b.Length; c++)
         {
-            offs.Add(i);
+            offs[c] = i;
             int x = b[i];
             int len = x < 0x80 ? 1 : x < 0xe0 ? 2 : x < 0xf0 ? 3 : 4;
             int cp = len switch { 1 => x, 2 => x & 0x1f, 3 => x & 0x0f, _ => x & 0x07 };
             for (int k = 1; k < len; k++) cp = (cp << 6) | (b[i + k] & 0x3f);
-            cps.Add(cp);
+            cps[c] = cp;
             i += len;
         }
-        offs.Add(b.Length);
-        return (cps.ToArray(), offs.ToArray());
+        offs[n] = b.Length;
+        _decoded = (cps, offs);
+        return (cps, offs);
     }
 
     /// <summary>置換をまとめて反映する。置換は位置順に並び、重ならないこと。</summary>
@@ -89,6 +95,7 @@ internal sealed class InputBuffer
         if (target.Count > ReallyMaxLength) throw new ArgumentException("正規化後の入力が長すぎます");
         _mod = target.ToArray();
         _m2o = mapping.ToArray();
+        _decoded = null;
     }
 
     public void Build(CharacterCategory categories)
