@@ -14,6 +14,13 @@
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageTags>japanese;nlp;morphological-analysis;tokenizer;sudachi</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <Authors>SudachiSharp contributors</Authors>
+
+    <!-- リポジトリURLは git の origin から自動で入る（Source Link）。デバッグ用シンボルは .snupkg で配布 -->
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
   </PropertyGroup>
 
   <ItemGroup>

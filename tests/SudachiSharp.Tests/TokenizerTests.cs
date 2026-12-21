@@ -4,13 +4,10 @@ namespace SudachiSharp.Tests;
 
 /// <summary>
 /// 本家 sudachipy 0.7 の解析結果（tools/make_tokenize_fixture.py で作成）と、A/B/C の全モードで一致するかを見る。
-/// 環境変数 SUDACHI_DICT が必要。SUDACHI_EXTRA_FIXTURE に別の正解データを指定すると、それも比較する。
+/// 辞書の指定方法は <see cref="TestDictionary"/>。SUDACHI_EXTRA_FIXTURE に別の正解データを指定すると、それも比較する。
 /// </summary>
 public class TokenizerTests
 {
-    private static readonly Lazy<SudachiDictionary?> Dic = new(() =>
-        Environment.GetEnvironmentVariable("SUDACHI_DICT") is { Length: > 0 } p ? SudachiDictionary.Load(p) : null);
-
     [Fact]
     public void MatchesReference() =>
         Compare(Path.Combine(AppContext.BaseDirectory, "data", "tokenize.jsonl"));
@@ -24,7 +21,7 @@ public class TokenizerTests
     [Fact]
     public void EmptyAndOffsets()
     {
-        if (Dic.Value is not { } dic) return;
+        if (TestDictionary.Get() is not { } dic) return;
         Assert.Empty(dic.Tokenize(""));
         const string text = "徳島（とくしま）に😀行った";
         foreach (var m in dic.Tokenize(text))
@@ -33,7 +30,7 @@ public class TokenizerTests
 
     private static void Compare(string fixture)
     {
-        if (Dic.Value is not { } dic) return;
+        if (TestDictionary.Get() is not { } dic) return;
         var mismatches = new List<string>();
         int count = 0;
         foreach (var line in File.ReadLines(fixture))

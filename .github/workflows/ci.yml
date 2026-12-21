@@ -1,0 +1,63 @@
+# テスト（本家との一致確認を含む）とパッケージ作成。v で始まるタグを push すると NuGet に公開する。
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # 正解データ（tests/SudachiSharp.Tests/data）はこの版の辞書で作ったので固定する
+  SUDACHI_DICT_VERSION: '20261015'
+  DOTNET_NOLOGO: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          # 10.x は .slnx を読むため、8.x はテストの実行環境
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: 辞書のキャッシュ
+        id: dict
+        uses: actions/cache@v4
+        with:
+          path: dict
+          key: sudachidict-v1-${{ env.SUDACHI_DICT_VERSION }}-core
+
+      - name: 辞書のダウンロード
+        if: steps.dict.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o dict.zip "https://d2ej7fkh96fzlu.cloudfront.net/sudachidict/v1/sudachi-dictionary-${SUDACHI_DICT_VERSION}-core.zip"
+          unzip -j dict.zip '*/system_core.dic' -d dict
+
+      - name: テスト
+        run: dotnet test -c Release
+        env:
+          SUDACHI_DICT: ${{ github.workspace }}/dict/system_core.dic
+
+      - name: パッケージ作成
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then VERSION="-p:Version=${GITHUB_REF_NAME#v}"; fi
+          dotnet pack src/SudachiSharp -c Release -o out ${VERSION:-}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nupkg
+          path: out/
+
+      - name: NuGet に公開
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: dotnet nuget push "out/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}

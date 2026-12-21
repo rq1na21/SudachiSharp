@@ -53,7 +53,8 @@ foreach (var m in dic.Tokenize("選挙管理委員会に行った", SplitMode.C)
 SUDACHI_DICT=/path/to/system_core.dic dotnet test
 ```
 
-`SUDACHI_DICT` が無いと、辞書を使うテストは省略されます。
+正解データは辞書の 20261015 版で作っています（CI もこの版で実行）。
+`SUDACHI_DICT` が無いと、辞書を使うテストは手元では省略されます（CI では失敗にします）。
 正解データ（`tests/SudachiSharp.Tests/data/`）は `tools/` のスクリプトで本家 sudachipy から作っています。
 手元の大きなテキストで比べたいときは、次のようにします。
 
@@ -61,6 +62,11 @@ SUDACHI_DICT=/path/to/system_core.dic dotnet test
 python tools/make_tokenize_fixture.py system_core.dic < corpus.txt > corpus.jsonl
 SUDACHI_DICT=system_core.dic SUDACHI_EXTRA_FIXTURE=corpus.jsonl dotnet test
 ```
+
+## リリース
+
+`v` で始まるタグ（例: `v0.1.0-alpha.1`）を push すると、CI がテストを通したうえで NuGet に公開します。
+リポジトリの Secrets に `NUGET_API_KEY` が必要です。
 
 ## ライセンス
 

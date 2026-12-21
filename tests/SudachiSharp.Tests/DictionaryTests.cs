@@ -41,25 +41,15 @@ public class BytesTests
 }
 
 /// <summary>
-/// 実際の辞書を使うテスト。環境変数 SUDACHI_DICT にV1形式の system_core.dic のパスを入れて実行する。
+/// 実際の辞書を使うテスト（辞書の指定方法は <see cref="TestDictionary"/>）。
 /// 正解データ（data/word_infos.tsv）は tools/make_fixture.py で本家 sudachipy 0.7 から作ったもの。
 /// </summary>
 public class SystemDictionaryTests
 {
-    private static readonly Lazy<BinaryDictionary?> Dic = new(() =>
-        Environment.GetEnvironmentVariable("SUDACHI_DICT") is { Length: > 0 } p ? BinaryDictionary.LoadSystem(p) : null);
-
-    private static BinaryDictionary? Get()
-    {
-        // ponytail: 辞書が無ければ何もせず通す。CIで辞書を取得するようにしたら必須にする
-        if (Dic.Value is null) Console.WriteLine("SUDACHI_DICT が未設定のため、辞書を使うテストを省略します");
-        return Dic.Value;
-    }
-
     [Fact]
     public void Description()
     {
-        if (Get() is not { } dic) return;
+        if (TestDictionary.GetBinary() is not { } dic) return;
         Assert.True(dic.Description.IsSystemDictionary);
         Assert.True(dic.Description.NumTotalEntries > 1_000_000);
         Assert.True(dic.Grammar.PosList.Count > 1000);
@@ -69,7 +59,7 @@ public class SystemDictionaryTests
     [Fact]
     public void WordInfosMatchReference()
     {
-        if (Get() is not { } dic) return;
+        if (TestDictionary.GetBinary() is not { } dic) return;
         var lex = dic.Lexicon;
         var lines = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "data", "word_infos.tsv"));
         Assert.NotEmpty(lines);
@@ -92,7 +82,7 @@ public class SystemDictionaryTests
     [Fact]
     public void LookupFindsAllPrefixes()
     {
-        if (Get() is not { } dic) return;
+        if (TestDictionary.GetBinary() is not { } dic) return;
         var input = Encoding.UTF8.GetBytes("東京都庁");
         var result = new List<LexiconEntry>();
         dic.Lexicon.Lookup(input, 0, result);
@@ -109,7 +99,7 @@ public class SystemDictionaryTests
     [Fact]
     public void EntryIdsCoverAllEntries()
     {
-        if (Get() is not { } dic) return;
+        if (TestDictionary.GetBinary() is not { } dic) return;
         uint count = 0;
         foreach (var id in dic.Lexicon.EntryIds())
         {
