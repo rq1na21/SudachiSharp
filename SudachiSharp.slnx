@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SudachiSharp/SudachiSharp.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SudachiSharp.Tests/SudachiSharp.Tests.csproj" />
+  </Folder>
+</Solution>

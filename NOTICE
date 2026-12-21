@@ -1,0 +1,10 @@
+SudachiSharp
+Copyright 2026 SudachiSharp contributors
+
+This product is an unofficial C# port of Sudachi.
+It includes code derived from sudachi.rs
+(https://github.com/WorksApplications/sudachi.rs),
+Copyright (c) 2021-2026 Works Applications Co., Ltd.,
+licensed under the Apache License, Version 2.0.
+
+This project is not affiliated with or endorsed by Works Applications Co., Ltd.
