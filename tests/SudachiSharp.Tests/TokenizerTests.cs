@@ -9,13 +9,45 @@ namespace SudachiSharp.Tests;
 public class TokenizerTests
 {
     [Fact]
-    public void MatchesReference() =>
-        Compare(Path.Combine(AppContext.BaseDirectory, "data", "tokenize.jsonl"));
+    public void MatchesReference() => Compare(TestDictionary.Get(), TestDictionary.DataPath("tokenize.jsonl"));
+
+    [Fact]
+    public void MatchesReferenceWithUserDictionaries() =>
+        Compare(TestDictionary.GetWithUser(), TestDictionary.DataPath("tokenize_user.jsonl"));
+
+    [Fact]
+    public void UserDictionaryFeatures()
+    {
+        if (TestDictionary.GetWithUser() is not { } dic) return;
+        var sudachi = dic.Tokenize("徳島すだち", SplitMode.A).Single(m => m.Surface == "すだち");
+        Assert.Equal(new[] { "被子植物門", "双子葉植物綱", "ムクロジ目", "ミカン科", "ミカン属", "スダチ" }, sudachi.PartOfSpeech);
+        Assert.Equal("徳島県産", sudachi.UserData);
+        Assert.Equal(1, sudachi.WordId.DictId);
+        // 後に読み込んだ辞書（user2）の語が優先される
+        Assert.Equal(2, dic.Tokenize("スダチシャープ").Single().WordId.DictId);
+    }
+
+    [Fact]
+    public void RejectsWrongDictionaryKind()
+    {
+        if (Environment.GetEnvironmentVariable("SUDACHI_DICT") is not { Length: > 0 } system) return;
+        Assert.Throws<SudachiSharp.Dictionary.InvalidDictionaryException>(() => SudachiDictionary.Load(TestDictionary.DataPath("user1.dic")));
+        Assert.Throws<SudachiSharp.Dictionary.InvalidDictionaryException>(() => SudachiDictionary.Load(system, system));
+
+        // 別のシステム辞書向けに作ったユーザー辞書（記録された署名の1文字を変えたもの）は読み込まない
+        var user = File.ReadAllBytes(TestDictionary.DataPath("user1.dic"));
+        int at = System.Text.Encoding.ASCII.GetString(user).IndexOf("20261015", StringComparison.Ordinal);
+        Assert.True(at > 0);
+        user[at] = (byte)'3';
+        var e = Assert.Throws<SudachiSharp.Dictionary.InvalidDictionaryException>(
+            () => SudachiDictionary.Load(File.ReadAllBytes(system), user));
+        Assert.Contains("作り直して", e.Message);
+    }
 
     [Fact]
     public void MatchesExtraReference()
     {
-        if (Environment.GetEnvironmentVariable("SUDACHI_EXTRA_FIXTURE") is { Length: > 0 } p) Compare(p);
+        if (Environment.GetEnvironmentVariable("SUDACHI_EXTRA_FIXTURE") is { Length: > 0 } p) Compare(TestDictionary.Get(), p);
     }
 
     [Fact]
@@ -28,9 +60,9 @@ public class TokenizerTests
             Assert.Equal(m.Surface, text.Substring(m.Begin, m.End - m.Begin));
     }
 
-    private static void Compare(string fixture)
+    private static void Compare(SudachiDictionary? dic, string fixture)
     {
-        if (TestDictionary.Get() is not { } dic) return;
+        if (dic is null) return;
         var mismatches = new List<string>();
         int count = 0;
         foreach (var line in File.ReadLines(fixture))

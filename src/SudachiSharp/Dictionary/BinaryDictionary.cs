@@ -19,7 +19,7 @@ public sealed class BinaryDictionary
         ReadOnlyMemory<byte> Slice(BlockInfo b) => bytes.Slice(checked((int)b.Start), checked((int)b.Size));
         var d = Description;
 
-        Grammar = new Grammar(Slice(d.Get("POS")), d.Find("ConnMatrix") is { } m ? Slice(m) : null);
+        Grammar = new Grammar(Slice(d.Get("POS")), d.Find("ConnMatrix") is { } m ? Slice(m) : (ReadOnlyMemory<byte>?)null);
         Lexicon = new Lexicon(dictId, d,
             Slice(d.Get("TrieIndex")), Slice(d.Get("WordPointers")),
             Slice(d.Get("Entries")), Slice(d.Get("Strings")));
@@ -35,6 +35,14 @@ public sealed class BinaryDictionary
         var dic = new BinaryDictionary(bytes, 0);
         if (!dic.Description.IsSystemDictionary) throw new InvalidDictionaryException("システム辞書ではありません");
         if (!dic.Grammar.HasConnectionMatrix) throw new InvalidDictionaryException("システム辞書に連接コスト表がありません");
+        return dic;
+    }
+
+    /// <summary>ユーザー辞書を読み込む。<paramref name="dictId"/> は 1〜14（読み込む順に振る）。</summary>
+    internal static BinaryDictionary LoadUser(ReadOnlyMemory<byte> bytes, byte dictId)
+    {
+        var dic = new BinaryDictionary(bytes, dictId);
+        if (!dic.Description.IsUserDictionary) throw new InvalidDictionaryException("ユーザー辞書ではありません");
         return dic;
     }
 }

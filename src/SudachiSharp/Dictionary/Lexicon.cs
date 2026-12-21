@@ -19,10 +19,13 @@ public sealed class Lexicon
     private readonly ReadOnlyMemory<byte> _trie;
     private readonly ReadOnlyMemory<byte> _wordIdTable;
     private readonly ReadOnlyMemory<byte> _entries;
+    private readonly byte[]? _writableEntries; // 読み込み時にコストを計算する辞書だけ、語の情報を複製して書き換える
     private readonly ReadOnlyMemory<byte> _strings;
     private readonly byte _dictId;
 
     public uint NumTotalEntries { get; }
+    /// <summary>この辞書の辞書ID（0=システム辞書, 1〜14=ユーザー辞書）。</summary>
+    public byte DictId => _dictId;
 
     internal Lexicon(byte dictId, Description d, ReadOnlyMemory<byte> trie, ReadOnlyMemory<byte> wordIdTable,
         ReadOnlyMemory<byte> entries, ReadOnlyMemory<byte> strings)
@@ -30,9 +33,21 @@ public sealed class Lexicon
         _dictId = dictId;
         _trie = trie;
         _wordIdTable = wordIdTable;
-        _entries = entries;
+        if (d.IsRuntimeCosts)
+        {
+            _writableEntries = entries.ToArray();
+            _entries = _writableEntries;
+        }
+        else _entries = entries;
         _strings = strings;
         NumTotalEntries = d.NumTotalEntries;
+    }
+
+    /// <summary>コストが未設定（short.MinValue）の語に、計算したコストを書き込む。</summary>
+    internal void SetCost(uint entryId, short cost)
+    {
+        if (_writableEntries == null) throw new InvalidOperationException("この辞書のコストは書き換えられません");
+        System.Buffers.Binary.BinaryPrimitives.WriteInt16LittleEndian(_writableEntries.AsSpan(EntryOffset(entryId) + 4), cost);
     }
 
     /// <summary>

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using SudachiSharp.Analysis;
 using SudachiSharp.Dictionary;
 
@@ -24,6 +25,7 @@ public sealed class Morpheme
         ReadingForm = node.ReadingForm;
         WordId = node.WordId;
         SynonymGroupIds = node.SynonymGroupIds;
+        UserData = node.UserData;
     }
 
     /// <summary>元のテキストでの表記。</summary>
@@ -42,6 +44,8 @@ public sealed class Morpheme
     /// <summary>辞書に無い語（未知語）か。数字をまとめた語なども含む（本家と同じ）。</summary>
     public bool IsOov => WordId.IsOov;
     public IReadOnlyList<int> SynonymGroupIds { get; }
+    /// <summary>ユーザー辞書で語に付けた任意の文字列（USER_DATA 列）。無ければ空。</summary>
+    public string UserData { get; }
 
     public override string ToString() => Surface;
 }
@@ -58,14 +62,28 @@ public sealed class SudachiDictionary
     private readonly IOovProvider[] _oovProviders;
     private readonly IPathRewritePlugin[] _pathPlugins;
 
+    // 辞書ID の順（0=システム辞書, 1〜=ユーザー辞書）。語を引くときは後に足した辞書から引く（本家と同じ）
+    private readonly List<Lexicon> _lexicons = new();
+    private readonly List<int> _posOffsets = new(); // ユーザー辞書独自の品詞が、全体の品詞表のどこから始まるか
+    private readonly int _numSystemPos;
+
+    /// <summary>ユーザー辞書の上限（辞書IDは4ビットで、15は未知語に使う）。</summary>
+    public const int MaxUserDictionaries = 14;
+    private const int UserDictCostPerMorpheme = -20;
+
     public BinaryDictionary Binary => _dic;
+    /// <summary>品詞表と連接コスト表。品詞表にはユーザー辞書独自の品詞も含む。</summary>
     public Grammar Grammar => _dic.Grammar;
+    /// <summary>システム辞書の語彙。</summary>
     public Lexicon Lexicon => _dic.Lexicon;
 
-    private SudachiDictionary(BinaryDictionary dic)
+    private SudachiDictionary(BinaryDictionary dic, IReadOnlyList<ReadOnlyMemory<byte>> userDicts)
     {
         _dic = dic;
         var g = dic.Grammar;
+        _lexicons.Add(dic.Lexicon);
+        _posOffsets.Add(0);
+        _numSystemPos = g.PosList.Count;
         _categories = CharacterCategory.Parse(Resource("char.def"));
         _inputPlugins = new IInputTextPlugin[]
         {
@@ -83,13 +101,48 @@ public sealed class SudachiDictionary
             new JoinNumericPlugin(g.PosId(new[] { "名詞", "数詞", "*", "*", "*", "*" })),
             new JoinKatakanaOovPlugin(g.PosId(new[] { "名詞", "普通名詞", "一般", "*", "*", "*" }), 3),
         };
+
+        if (userDicts.Count > MaxUserDictionaries)
+            throw new ArgumentException($"ユーザー辞書は {MaxUserDictionaries} 個までです");
+        foreach (var bytes in userDicts) AddUserDictionary(bytes);
     }
 
-    /// <summary>システム辞書（V1形式）をファイルから読み込む。</summary>
-    public static SudachiDictionary Load(string systemDictPath) => new(BinaryDictionary.LoadSystem(systemDictPath));
+    /// <summary>システム辞書とユーザー辞書（どちらもV1形式）をファイルから読み込む。</summary>
+    /// <param name="systemDictPath">システム辞書のパス。</param>
+    /// <param name="userDictPaths">ユーザー辞書のパス。後に指定した辞書ほど優先する。</param>
+    public static SudachiDictionary Load(string systemDictPath, params string[] userDictPaths) =>
+        new(BinaryDictionary.LoadSystem(systemDictPath), userDictPaths.Select(p => (ReadOnlyMemory<byte>)File.ReadAllBytes(p)).ToList());
 
-    /// <summary>システム辞書（V1形式）をバイト列から読み込む。</summary>
-    public static SudachiDictionary Load(ReadOnlyMemory<byte> systemDict) => new(BinaryDictionary.LoadSystem(systemDict));
+    /// <summary>システム辞書とユーザー辞書（どちらもV1形式）をバイト列から読み込む。</summary>
+    public static SudachiDictionary Load(ReadOnlyMemory<byte> systemDict, params ReadOnlyMemory<byte>[] userDicts) =>
+        new(BinaryDictionary.LoadSystem(systemDict), userDicts);
+
+    /// <summary>
+    /// ユーザー辞書を足す（本家 merge_user_dictionary）。コストが未設定の語は、
+    /// それまでに読み込んだ辞書で見出しを解析したコストから決める。
+    /// </summary>
+    private void AddUserDictionary(ReadOnlyMemory<byte> bytes)
+    {
+        var user = BinaryDictionary.LoadUser(bytes, (byte)_lexicons.Count);
+        if (user.Description.Reference != _dic.Description.Signature)
+            throw new InvalidDictionaryException(
+                $"ユーザー辞書 {_lexicons.Count} は別のシステム辞書向けに作られています（作成時: {user.Description.Reference}、現在: {_dic.Description.Signature}）。" +
+                "今のシステム辞書でユーザー辞書を作り直してください");
+
+        var lex = user.Lexicon;
+        foreach (var id in lex.EntryIds())
+        {
+            if (lex.GetWordParam(id).Cost != short.MinValue) continue;
+            var (path, _) = Analyze(lex.GetHeadword(id), SplitMode.C);
+            int internalCost = path.Count == 0 ? 0 : path[path.Count - 1].TotalCost - path[0].TotalCost;
+            int cost = internalCost + UserDictCostPerMorpheme * path.Count;
+            lex.SetCost(id, (short)Math.Max(short.MinValue, Math.Min(short.MaxValue, cost)));
+        }
+
+        _lexicons.Add(lex);
+        _posOffsets.Add(Grammar.PosList.Count);
+        Grammar.AppendPos(user.Grammar.PosList);
+    }
 
     private static TextReader Resource(string name) =>
         new StreamReader(typeof(SudachiDictionary).Assembly.GetManifestResourceStream("SudachiSharp." + name)
@@ -99,10 +152,18 @@ public sealed class SudachiDictionary
     public IReadOnlyList<Morpheme> Tokenize(string text, SplitMode mode = SplitMode.C)
     {
         if (text is null) throw new ArgumentNullException(nameof(text));
+        var (path, input) = Analyze(text, mode);
+        var result = new Morpheme[path.Count];
+        for (int i = 0; i < path.Count; i++) result[i] = new Morpheme(path[i], input, Grammar);
+        return result;
+    }
+
+    private (List<PathNode> Path, InputBuffer Input) Analyze(string text, SplitMode mode)
+    {
         var input = new InputBuffer(text);
         foreach (var p in _inputPlugins) p.Rewrite(input);
         input.Build(_categories);
-        if (input.CharCount == 0) return Array.Empty<Morpheme>();
+        if (input.CharCount == 0) return (new List<PathNode>(), input);
 
         var lattice = new Lattice(Grammar);
         BuildLattice(input, lattice);
@@ -114,10 +175,7 @@ public sealed class SudachiDictionary
         foreach (var p in _pathPlugins) p.Rewrite(input, path, lattice, n => Resolve(n, input));
 
         if (mode != SplitMode.C) path = Split(path, mode, input);
-
-        var result = new Morpheme[path.Count];
-        for (int i = 0; i < path.Count; i++) result[i] = new Morpheme(path[i], input, Grammar);
-        return result;
+        return (path, input);
     }
 
     private void BuildLattice(InputBuffer input, Lattice lattice)
@@ -133,11 +191,11 @@ public sealed class SudachiDictionary
             var created = default(CreatedWords);
 
             entries.Clear();
-            Lexicon.Lookup(bytes, input.C2B[c], entries);
+            for (int d = _lexicons.Count - 1; d >= 0; d--) _lexicons[d].Lookup(bytes, input.C2B[c], entries);
             foreach (var e in entries)
             {
                 if (e.End < bytes.Length && !input.CanBow(e.End)) continue;
-                var p = Lexicon.GetWordParam(e.WordId.EntryId);
+                var p = _lexicons[e.WordId.DictId].GetWordParam(e.WordId.EntryId);
                 int endC = input.ByteToChar(e.End);
                 lattice.Insert(new Node(c, endC, (ushort)p.LeftId, (ushort)p.RightId, p.Cost, e.WordId));
                 created = created.Add(endC - c);
@@ -172,21 +230,27 @@ public sealed class SudachiDictionary
 
     private PathNode FromDictionary(WordId id)
     {
-        var info = Lexicon.GetWordInfo(id.EntryId);
+        var info = _lexicons[id.DictId].GetWordInfo(id.EntryId);
+        // ユーザー辞書独自の品詞は、辞書の中ではシステム辞書の品詞の続きの番号になっている
+        int pos = info.PosId;
+        if (id.DictId != 0 && pos >= _numSystemPos) pos = _posOffsets[id.DictId] + pos - _numSystemPos;
         return new PathNode
         {
             WordId = id,
-            PosId = info.PosId,
+            PosId = pos,
             IndexFormLength = info.IndexFormLength,
             Headword = info.Headword,
             ReadingForm = info.ReadingForm,
-            NormalizedForm = Lexicon.GetHeadword(info.NormalizedFormId.EntryId),
-            DictionaryForm = Lexicon.GetHeadword(info.DictionaryFormId.EntryId),
+            NormalizedForm = Headword(info.NormalizedFormId),
+            DictionaryForm = Headword(info.DictionaryFormId),
             AUnitSplit = info.AUnitSplit,
             BUnitSplit = info.BUnitSplit,
             SynonymGroupIds = info.SynonymGroupIds,
+            UserData = info.UserData,
         };
     }
+
+    private string Headword(WordId id) => _lexicons[id.DictId].GetHeadword(id.EntryId);
 
     /// <summary>A/B 単位に分ける。分割後の各語の長さは、辞書にある見出しのバイト数から求める。</summary>
     private List<PathNode> Split(List<PathNode> path, SplitMode mode, InputBuffer input)

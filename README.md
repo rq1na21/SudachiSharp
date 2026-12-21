@@ -13,7 +13,7 @@
 - [x] V1形式の辞書の読み込み
 - [x] 形態素解析（分割モード A / B / C）
 - [x] 本家の既定設定と同じ処理（入力の正規化、長音記号・読み仮名の処理、未知語、数字・カタカナの連結）
-- [ ] ユーザー辞書
+- [x] ユーザー辞書
 - [ ] 設定ファイル（sudachi.json）による変更
 - [ ] 速度の改善
 
@@ -47,6 +47,18 @@ foreach (var m in dic.Tokenize("選挙管理委員会に行った", SplitMode.C)
 `SplitMode.A` にすると「選挙 / 管理 / 委員 / 会」のように短く分けます。
 `Begin` / `End` は元の文字列での位置（UTF-16）です。
 
+### ユーザー辞書
+
+ユーザー辞書は本家の `sudachipy ubuild`（または Java 版・Rust 版の辞書作成コマンド）で、使うシステム辞書を指定して作ります。
+別のシステム辞書向けに作ったユーザー辞書は読み込めません。システム辞書を更新したら、ユーザー辞書も作り直してください。
+
+```csharp
+var dic = SudachiDictionary.Load("system_core.dic", "user1.dic", "user2.dic");
+```
+
+同じ語が複数の辞書にあるときは、後に指定した辞書の語を優先します。
+辞書の元にする CSV の例は `tests/SudachiSharp.Tests/data/user1.csv` にあります。
+
 ## 開発
 
 ```sh
@@ -54,7 +66,7 @@ SUDACHI_DICT=/path/to/system_core.dic dotnet test
 ```
 
 `SUDACHI_DICT` が無いとき、辞書を使うテストは手元では省略し、CI では失敗にします。
-正解データ（`tests/SudachiSharp.Tests/data/`）は、辞書のバージョン 20261015 を使い、`tools/` のスクリプトで本家 sudachipy から作っています。CI でもこのバージョンの辞書を使います。
+正解データ（`tests/SudachiSharp.Tests/data/`）とテスト用のユーザー辞書は、辞書のバージョン 20261015 を使い、`tools/` のスクリプトで本家 sudachipy から作っています。CI でもこのバージョンの辞書を使います。
 手元の大きなテキストでも本家と比べたいときは、次のようにします。
 
 ```sh

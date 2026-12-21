@@ -13,7 +13,9 @@ public sealed class Grammar
 
     private readonly ReadOnlyMemory<byte> _matrix; // i16 の2次元配列（right * NumLeft + left）
 
-    public IReadOnlyList<IReadOnlyList<string>> PosList { get; }
+    private readonly List<IReadOnlyList<string>> _posList;
+    /// <summary>品詞の一覧。ユーザー辞書を読み込むと、その辞書独自の品詞が後ろに加わる。</summary>
+    public IReadOnlyList<IReadOnlyList<string>> PosList => _posList;
     public int NumLeft { get; }
     public int NumRight { get; }
 
@@ -29,7 +31,7 @@ public sealed class Grammar
             for (int j = 0; j < PosDepth; j++) parts[j] = Bytes.Utf16StringWithLength(b, ref pos);
             list[i] = parts;
         }
-        PosList = list;
+        _posList = new List<IReadOnlyList<string>>(list);
 
         // 連接コスト表はシステム辞書だけが持つ
         if (matrixBlock is { } m)
@@ -43,6 +45,8 @@ public sealed class Grammar
     }
 
     public bool HasConnectionMatrix => NumLeft > 0;
+
+    internal void AppendPos(IEnumerable<IReadOnlyList<string>> pos) => _posList.AddRange(pos);
 
     /// <summary>品詞（6階層）の ID を返す。<paramref name="parts"/> の <paramref name="start"/> から6つを使う。</summary>
     public int PosId(IReadOnlyList<string> parts, int start = 0)

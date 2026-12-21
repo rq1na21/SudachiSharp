@@ -12,6 +12,12 @@ internal static class TestDictionary
     private static readonly string? DictPath = Environment.GetEnvironmentVariable("SUDACHI_DICT") is { Length: > 0 } p ? p : null;
     private static readonly Lazy<SudachiDictionary?> Instance = new(() => DictPath is null ? null : SudachiDictionary.Load(DictPath));
 
+    /// <summary>data/user1.dic と data/user2.dic（data/user*.csv から sudachipy ubuild で作成）も読み込んだもの。</summary>
+    private static readonly Lazy<SudachiDictionary?> WithUser = new(() => DictPath is null ? null :
+        SudachiDictionary.Load(DictPath, DataPath("user1.dic"), DataPath("user2.dic")));
+
+    public static string DataPath(string name) => Path.Combine(AppContext.BaseDirectory, "data", name);
+
     public static SudachiDictionary? Get()
     {
         if (Instance.Value is null)
@@ -23,4 +29,6 @@ internal static class TestDictionary
     }
 
     public static BinaryDictionary? GetBinary() => Get()?.Binary;
+
+    public static SudachiDictionary? GetWithUser() => Get() is null ? null : WithUser.Value;
 }

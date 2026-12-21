@@ -17,6 +17,7 @@ internal sealed class PathNode
     public IReadOnlyList<WordId> AUnitSplit = Array.Empty<WordId>();
     public IReadOnlyList<WordId> BUnitSplit = Array.Empty<WordId>();
     public IReadOnlyList<int> SynonymGroupIds = Array.Empty<int>();
+    public string UserData = "";
 
     public bool IsOov => WordId.IsOov;
     public int Length => End - Begin;
