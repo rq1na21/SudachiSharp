@@ -2,38 +2,11 @@
 
 日本語形態素解析器 [Sudachi](https://github.com/WorksApplications/sudachi.rs) の、**非公式**な C# 移植です。
 ネイティブライブラリに依存しないため、Unity・Blazor WebAssembly・Native AOT でも動かせることを目指しています。
-現時点でテストしているのは .NET 8 です（グローバリゼーション無効の設定を含む）。WebAssembly でも動くことを Node.js 上で確かめています（CI でも実行）。Unity での動作は未確認です。
-
-## English
-
-An unofficial, pure C# port of the [Sudachi](https://github.com/WorksApplications/sudachi.rs) Japanese morphological analyzer.
-Not affiliated with or endorsed by Works Applications.
-
-- No native dependencies: targets `netstandard2.1` and `net8.0`. Tested on .NET 8 (including `InvariantGlobalization`) and on WebAssembly (Node.js, in CI). Unity is not tested yet.
-- Output matches sudachipy 0.7 in all split modes (A / B / C), checked against its results in tests.
-- Supports user dictionaries. Configuration files (`sudachi.json`) are not supported; the default settings of Sudachi are built in.
-
-```sh
-dotnet add package SudachiSharp
-```
-
-The dictionary is not bundled. Download a **V1 format** dictionary (small, core or full) from [SudachiDict](https://github.com/WorksApplications/SudachiDict); V0 dictionaries cannot be read.
-
-```csharp
-using SudachiSharp;
-
-var dic = SudachiDictionary.Load("system_core.dic");          // thread-safe; load once and share
-foreach (var m in dic.Tokenize("選挙管理委員会に行った", SplitMode.C))
-    Console.WriteLine($"{m.Surface}\t{string.Join(",", m.PartOfSpeech)}\t{m.NormalizedForm}");
-
-var withUser = SudachiDictionary.Load("system_core.dic", "user.dic"); // later dictionaries take precedence
-```
-
-Licensed under the Apache License 2.0. See [NOTICE](NOTICE) for attribution.
+現時点でテストしているのは .NET 8 で、グローバリゼーション無効の設定も含みます。WebAssembly でも動くことを Node.js 上で確かめていて、CI でも実行しています。Unity での動作は未確認です。
 
 ## 状況
 
-開発初期（0.x）です。0.x の間は、API が変わることがあります。
+開発初期（0.x）です。0.x の間は API が変わることがあります。
 
 - [x] V1形式の辞書の読み込み
 - [x] 形態素解析（分割モード A / B / C）
@@ -49,8 +22,8 @@ Licensed under the Apache License 2.0. See [NOTICE](NOTICE) for attribution.
 旧形式（V0）の辞書は読めません。
 small・core・full のどれでも、本家と解析結果が一致することを確かめています。
 
-辞書はファイル全体をメモリに読み込むので、メモリ使用量はおおよそ辞書のファイルサイズ＋数十 MB です
-（20261015 版で small 約 110 MB、core 約 190 MB、full 約 320 MB）。
+辞書はファイル全体をメモリに読み込むので、メモリ使用量はおおよそ辞書のファイルサイズ＋数十 MB です。
+辞書のバージョン 20261015 では、small が約 110 MB、core が約 190 MB、full が約 320 MB でした。
 
 ```sh
 curl -fLO https://d2ej7fkh96fzlu.cloudfront.net/sudachidict/v1/sudachi-dictionary-latest-core.zip
@@ -81,7 +54,7 @@ foreach (var m in dic.Tokenize("選挙管理委員会に行った", SplitMode.C)
 
 ### ユーザー辞書
 
-ユーザー辞書は本家の `sudachipy ubuild`（または Java 版・Rust 版の辞書作成コマンド）で、使うシステム辞書を指定して作ります。
+ユーザー辞書は、使うシステム辞書を指定して、本家の `sudachipy ubuild` か Java 版・Rust 版の辞書作成コマンドで作ります。
 別のシステム辞書向けに作ったユーザー辞書は読み込めません。システム辞書を更新したら、ユーザー辞書も作り直してください。
 
 ```csharp
@@ -106,7 +79,7 @@ python tools/make_tokenize_fixture.py system_core.dic < corpus.txt > corpus.json
 SUDACHI_DICT=system_core.dic SUDACHI_EXTRA_FIXTURE=corpus.jsonl dotnet test
 ```
 
-WebAssembly 上での確認は Node.js で行います（ブラウザは不要）。`-p:Invariant=true` にすると、グローバリゼーション無効（ICU データを含まない）構成になります。
+WebAssembly 上での確認は Node.js で行うので、ブラウザは要りません。`dotnet publish` に `-p:Invariant=true` を付けると、ICU データを含まない、グローバリゼーション無効の構成になります。
 
 ```sh
 dotnet publish tests/SudachiSharp.WasmTests -c Release -o wasm
@@ -130,3 +103,30 @@ node tests/SudachiSharp.WasmTests/run.mjs wasm/wwwroot/_framework/dotnet.js syst
 
 Apache License 2.0 です。詳しくは [LICENSE](LICENSE) と [NOTICE](NOTICE) を見てください。
 `src/SudachiSharp/Resources/` の定義ファイル（char.def / unk.def / rewrite.def）は sudachi.rs のものです。
+
+## English
+
+An unofficial, pure C# port of the [Sudachi](https://github.com/WorksApplications/sudachi.rs) Japanese morphological analyzer.
+Not affiliated with or endorsed by Works Applications.
+
+- No native dependencies: targets `netstandard2.1` and `net8.0`. Tested on .NET 8 (including `InvariantGlobalization`) and on WebAssembly (Node.js, in CI). Unity is not tested yet.
+- Output matches sudachipy 0.7 in all split modes (A / B / C), checked against its results in tests.
+- Supports user dictionaries. Configuration files (`sudachi.json`) are not supported; the default settings of Sudachi are built in.
+
+```sh
+dotnet add package SudachiSharp
+```
+
+The dictionary is not bundled. Download a **V1 format** dictionary (small, core or full) from [SudachiDict](https://github.com/WorksApplications/SudachiDict); V0 dictionaries cannot be read.
+
+```csharp
+using SudachiSharp;
+
+var dic = SudachiDictionary.Load("system_core.dic");          // thread-safe; load once and share
+foreach (var m in dic.Tokenize("選挙管理委員会に行った", SplitMode.C))
+    Console.WriteLine($"{m.Surface}\t{string.Join(",", m.PartOfSpeech)}\t{m.NormalizedForm}");
+
+var withUser = SudachiDictionary.Load("system_core.dic", "user.dic"); // later dictionaries take precedence
+```
+
+Licensed under the Apache License 2.0. See [NOTICE](NOTICE) for attribution.
